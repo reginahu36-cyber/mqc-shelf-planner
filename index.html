@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MQC 拼貨架</title>
+<style>
+:root{--ink:#26231f;--muted:#756f64;--line:#d8d0c2;--accent:#b3543f}
+*{box-sizing:border-box}body{margin:0;background:#f4f1ea;color:var(--ink);
+ font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC",sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:12px 12px 60px}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font-size:21px;margin:4px 0}.ver{font-size:12px;color:var(--muted)}
+input,button{font:inherit}
+input[type=month]{padding:8px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.seg{display:flex;background:#e9e2d5;border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;padding:9px 16px;border-radius:999px;cursor:pointer;font-weight:700}
+.seg button.on{background:#fff;box-shadow:0 1px 4px #0002}
+.btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;cursor:pointer;font-weight:700}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.pieces{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pieceBtn{border:2px solid #222;background:#fff;border-radius:6px;cursor:pointer;
+ display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;padding:0}
+.pieceBtn.h2{width:56px;height:30px}.pieceBtn.h3{width:84px;height:30px}.pieceBtn.h4{width:112px;height:30px}
+.pieceBtn.v2{width:30px;height:56px}.pieceBtn.v3{width:30px;height:84px}.pieceBtn.v4{width:30px;height:112px}
+.palette{display:none;gap:8px;flex-wrap:wrap;margin:8px 0}
+.palette.show{display:flex}
+.swatch{width:44px;height:44px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.swatch.on{border-color:var(--ink)}
+.swatch.erase{background:#fff;border-color:var(--line);font-size:12px;width:auto;border-radius:999px;padding:0 14px}
+.swatch.erase.on{border-color:var(--ink)}
+.hint{color:var(--muted);font-size:14px;line-height:1.6;margin:6px 0}
+.canvasWrap{border:2px solid #3a362f;border-radius:10px;background:#fffdf8;overflow:auto;max-height:82vh}
+.canvas{position:relative;touch-action:none;container-type:inline-size;
+ background-image:linear-gradient(#e7dfcf 1px,transparent 1px),linear-gradient(90deg,#e7dfcf 1px,transparent 1px)}
+.piece{position:absolute;border:2px solid #222;background:#fff;display:flex;align-items:center;
+ justify-content:center;font-weight:800;font-size:15px;cursor:pointer;overflow:hidden;
+ text-align:center;line-height:1.15;padding:1px}
+.piece.sel{outline:3px solid var(--accent);outline-offset:1px;z-index:2}
+.piece.vertical{writing-mode:vertical-rl}
+.piece .routeNo{position:absolute;left:2px;top:1px;background:#26231f;color:#fff;
+ border-radius:999px;font-size:11px;padding:1px 6px;writing-mode:horizontal-tb}
+.selBar{display:none;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.selBar.show{display:flex}
+.peopleBox{margin-top:14px;background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:12px}
+.peopleBox h2{font-size:16px;margin:0 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input[type=text]{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px}
+.personChips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.personChip{background:#f1ece1;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:700}
+.personChip button{border:0;background:none;cursor:pointer;color:var(--muted)}
+.assignList{display:grid;gap:8px;margin-top:10px;font-size:16px}
+.assignRow{display:flex;gap:10px;align-items:center}
+.assignSwatch{width:34px;height:34px;border-radius:8px;border:2px solid #222;flex:none}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);
+ background:#26231f;color:#fff;padding:11px 16px;border-radius:999px;transition:.25s;z-index:9}
+.toast.show{transform:translateX(-50%)}
+@media print{.noPrint{display:none!important}.piece{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+.canvas{touch-action:pan-x pan-y}
+.piece{display:flex;flex-direction:column;align-items:stretch;justify-content:stretch;touch-action:none;padding:0;border:1.5px solid #333;writing-mode:horizontal-tb!important}
+.piece.vertical{flex-direction:row}
+.canvasStage{width:max-content;padding:16px 18px}
+.piece{overflow:visible}
+.sizeNote{position:absolute;z-index:3;pointer-events:none;color:#77736b;font-size:clamp(7.5px,var(--sizeFont,10px),11px);font-weight:400;line-height:1;white-space:nowrap;writing-mode:horizontal-tb;text-align:center;background:none;border:none;box-shadow:none;padding:0}
+.sizeNote.above{bottom:100%;margin-bottom:3px;transform:translateX(-50%)}
+.sizeNote.below{top:100%;margin-top:3px;transform:translateX(-50%)}
+.sizeNote.left{right:100%;margin-right:3px;transform:translateY(-50%);writing-mode:vertical-rl}
+.sizeNote.right{left:100%;margin-left:3px;transform:translateY(-50%);writing-mode:vertical-rl}
+.sizeNote.inside{right:2px;bottom:1px;font-size:clamp(6px,calc(var(--sizeFont,10px)*.85),9px);color:#77736b}
+.piece.vertical .sizeNote.inside{right:1px;bottom:2px;writing-mode:vertical-rl}
+.piece .face .shelfName{overflow:hidden;text-overflow:ellipsis;max-width:100%;max-height:100%;font-weight:700}
+.piece.vertical .face .shelfName{max-height:100%}
+
+.face{position:relative;display:flex;flex:1;min-width:0;min-height:0;align-items:center;justify-content:center;overflow:hidden;background:#fff;font-size:clamp(9px, var(--faceFont, 12px), 16px);line-height:1.1;text-align:center;padding:1px;white-space:nowrap}
+.piece.vertical .face{writing-mode:vertical-rl}
+.piece.double .face+.face{border-top:1px solid #333}
+.piece.double.vertical .face+.face{border-top:0;border-left:1px solid #333}
+.piece.end{border-style:dashed}
+.piece .routeNo{z-index:1;left:1px;top:1px;font-size:9px;padding:0 3px;line-height:1.2;writing-mode:horizontal-tb}.piece.vertical .face:has(.routeNo){padding-top:11px}
+.piece>.routeNo.capRoute{left:auto;top:50%;right:100%;transform:translate(-2px,-50%);white-space:nowrap}
+.piece.vertical>.routeNo.capRoute{left:50%;top:auto;right:auto;bottom:100%;transform:translate(-50%,-2px)}
+.faceDir{color:#5e5548;font-size:.8em;margin:1px}
+.piece.touching{outline:2px solid var(--accent);outline-offset:1px;z-index:3}
+.piece{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.piece.invalid{outline:3px dashed #b3261e;z-index:4}
+select{font:inherit;padding:7px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
+#routeOptions label{font-size:13px;display:flex;align-items:center;gap:5px}
+.statSummary{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.statSummary>div{flex:1;min-width:85px;background:#f1ece1;border-radius:8px;padding:8px}
+.statSummary small{display:block;color:var(--muted)}
+.statSummary strong{font-size:18px}
+.zoneRow{display:grid;grid-template-columns:18px 45px 1fr 92px;align-items:center;gap:8px;padding:6px 0;font-size:13px}
+.zoneTrack{height:9px;border-radius:9px;background:#e7e2d7;overflow:hidden}
+.zoneTrack>span{display:block;height:100%;border-radius:9px}
+.printTitle{display:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+@page{size:A4 landscape;margin:10mm}
+@media print{body{background:white}.wrap{max-width:none;padding:0}.printTitle{display:block;font-size:18px;font-weight:bold;margin-bottom:8px}.canvasWrap{max-height:none;overflow:visible;break-inside:avoid}.canvas{max-width:none}.face,.assignSwatch,.zoneTrack>span{-webkit-print-color-adjust:exact;print-color-adjust:exact}.peopleBox{break-inside:avoid}.peopleBox>.hint{display:none}.piece.sel{outline:none}.peopleBox{margin-top:8px;padding:8px}}
+@media(max-width:520px){.btn{padding:8px 12px;font-size:14px}.wrap{padding:10px 8px 40px}.pieceBtn.v2{height:46px}.pieceBtn.v3{height:60px}.pieceBtn.v4{height:76px}.zoneRow{grid-template-columns:16px 42px 1fr 86px;gap:5px}}
+dialog.namePicker{width:min(420px,calc(100% - 24px));max-height:min(85dvh,640px);overflow:auto;padding:16px;border:1px solid var(--line);border-radius:16px;background:#fffdf8;color:var(--ink);box-shadow:0 12px 42px #33251733}
+dialog.namePicker::backdrop{background:#29231f66}
+.namePicker h2{margin:0;font-size:18px}
+.namePicker .nameHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.namePicker label{display:block;font-size:13px;font-weight:700;margin:6px 0}
+.namePicker input[type=text],.namePicker input[type=search]{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:#fff;color:var(--ink)}
+.namePicker .nameActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:10px 0 16px}
+.namePicker .presetsHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.namePicker .presetsHead h3{margin:0;font-size:15px}
+.namePicker .presetList{display:flex;flex-wrap:wrap;gap:7px;align-content:start;max-height:33dvh;overflow:auto;padding:9px 0 3px}
+.namePicker .presetChip{display:inline-flex;align-items:center;gap:2px;max-width:100%}
+.namePicker .presetChip .presetName{font-size:14px;padding:9px 13px;max-width:100%;overflow-wrap:anywhere}
+.namePicker .presetChip .presetRemove{border:1px solid var(--line);background:white;border-radius:50%;width:32px;height:32px;font-size:18px;color:#a43d2e;flex:none;cursor:pointer}
+.namePicker .presetName.current{border-color:var(--accent);background:#f9e9e4;color:#a74835}
+.namePicker .presetEmpty{font-size:13px;color:var(--muted);padding:8px 0}
+@media print{dialog.namePicker{display:none!important}}
+
+[hidden]{display:none!important}
+.pieceBtn{gap:2px;white-space:nowrap}.pieceBtn small{font-size:10px;font-weight:500;color:var(--muted)}.pieceBtn[class*=" v"]{flex-direction:column}
+.canvasStage.fitted{margin-inline:auto}
+#routeBtn[aria-pressed="true"]{background:#f9e9e4;border-color:var(--accent);color:#a74835}
+#routePickBar{background:#fff5df;border:1px solid #dfcba0;padding:9px;border-radius:12px}
+.routeEditor .routeList{max-height:48dvh;overflow:auto;display:flex;flex-direction:column;gap:7px}
+.routeEntry{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.routeEntry .routeLabel{min-width:0;overflow-wrap:anywhere;font-size:13px}.routeEntry small{display:block;color:var(--muted);font-size:11px}
+.routeEntry .routeMove{display:flex;align-items:center;gap:3px}
+.routeEntry input{width:45px;min-width:0;padding:6px 2px;border:1px solid var(--line);border-radius:6px;text-align:center;background:#fff}
+.routeEntry .btn{padding:6px 7px;font-size:12px}
+.helpList{padding-left:19px;color:var(--muted);font-size:13px;line-height:1.65}
+.sizeNote{display:flex;align-items:center;justify-content:center;gap:2px}
+.sizeNote .routeIndex{font-weight:750;color:#554237;font-size:1em}
+.sizeNote .routeIndex.pending{color:#9b8f79}
+.sizeNote .sizeText{font-weight:400;color:#77736b}
+.sizeNote .routeIndex::after{content:"·";font-weight:400;margin-inline-start:1px;color:#9b8f79}
+.face.hasInsideNote{flex-direction:column;gap:1px;overflow:hidden}
+.face.hasInsideNote .sizeNote.inside{position:static;transform:none;margin:0;flex:none;font-size:clamp(5.5px,var(--sizeFont,8px),8px)}
+.face.hasInsideNote .shelfName{min-width:0;min-height:0;flex:1;display:flex;align-items:center;justify-content:center}
+.face.picked{box-shadow:inset 0 0 0 2px #b3543f}
+.assignRow.removed{color:#a43d2e}
+.assignWarning{color:#a43d2e;font-weight:700}
+#printReport{display:none}
+@media print{
+ body{margin:0;background:#fff}
+ .wrap,#toast,dialog{display:none!important}
+ #printReport{display:block!important;width:100%;color:#26231f;font-size:10pt}
+ #printReport h1{font-size:16pt;margin:0 0 4mm}
+ .reportBody{display:grid;grid-template-columns:minmax(0,1fr) 71mm;gap:5mm;align-items:start;break-inside:avoid}
+ #printMap{display:flex;align-items:flex-start;justify-content:center;min-width:0;overflow:visible}
+ #printMap .canvasStage{padding:16px 18px;max-width:none}
+ #printMap .canvas{max-width:none;background-image:none}
+ #printDetails{font-size:9pt;line-height:1.35}
+ #printDetails h2{font-size:12pt;margin:0 0 2mm}
+ .reportSummary{padding:2mm 0;border-top:1px solid #bbb;border-bottom:1px solid #bbb;margin-bottom:2mm;font-weight:600;line-height:1.5}
+ .reportZone{display:grid;grid-template-columns:5mm 1fr;gap:2mm;align-items:start;padding:2mm 0;border-bottom:1px solid #ddd;break-inside:avoid}
+ .reportSwatch{width:5mm;height:5mm;border:1px solid #888;border-radius:1mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .reportZone small{display:block;color:#666}
+ .reportNote{font-size:8.5pt;margin-top:2mm}
+ #printReport .piece.sel{outline:none}
+ #printReport .face,#printReport .sizeNote{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media(max-width:380px){.routeEntry{grid-template-columns:24px minmax(0,1fr);}.routeEntry .routeMove{grid-column:2}.routeEntry .routeMove .btn{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="noPrint">
+  <h1>MQC 拼貨架</h1>
+  <div style="flex:1"></div>
+  <input type="month" id="month" aria-label="月份">
+ </header>
+
+ <div class="bar noPrint">
+  <div class="seg">
+   <button id="modeBuild" class="on">拼貨架</button>
+   <button id="modePaint">塗色分區</button>
+  </div>
+  <button class="btn primary" id="ratioBtn">依尺數分區</button>
+  <button class="btn" id="zoomOutBtn">縮小</button>
+  <button class="btn" id="fitBtn">看全圖</button><button class="btn" id="fullCanvasBtn" hidden>展開畫布</button><button class="btn" id="zoomInBtn">放大</button>
+  <button class="btn" id="routeBtn" aria-pressed="false">巡檢順序</button><button class="btn" id="routeEditBtn" hidden>調整順序</button>
+  <button class="btn" id="undoBtn">復原</button>
+  <button class="btn" id="printBtn">列印</button>
+ </div>
+
+ <div class="bar noPrint" id="typeBar">
+  <span>新增類型</span><div class="seg" id="kindSeg"><button data-kind="single" class="on">單面</button><button data-kind="double">雙面</button><button data-kind="end">端架</button></div>
+ </div>
+ <div class="pieces noPrint" id="piecePalette"></div>
+ <div class="palette noPrint" id="palette"></div>
+ <div class="hint noPrint" id="hint" hidden></div>
+
+ <div class="selBar noPrint" id="selBar">
+  <span id="selInfo" style="font-weight:800"></span>
+  <button class="btn primary" id="insertBtn">插入</button>
+  <button class="btn" id="rotateBtn">旋轉</button>
+  <button class="btn" id="nameBtn">改名稱</button>
+  <button class="btn" id="faceBtn">檢查面</button>
+  <button class="btn" id="capRoleBtn">端架辨識：自動</button>
+  <button class="btn" id="mergeBtn">合併相鄰雙面</button>
+  <button class="btn" id="splitBtn">拆成單面</button>
+  <button class="btn" id="dupBtn">複製</button>
+  <button class="btn" id="delBtn" style="color:#b3261e">刪除</button>
+ </div>
+
+ <div class="printTitle" id="printTitle"></div>
+ <div class="bar noPrint" id="routeOptions">
+  <label>巡檢起點 <select id="startCorner"><option value="tl">左上</option><option value="tr">右上</option><option value="bl">左下</option><option value="br">右下</option></select></label>
+  <label>主要貨架方向 <select id="axis"><option value="auto">自動辨識</option><option value="h">橫向排</option><option value="v">直向排</option></select></label>
+ </div>
+ <div id="routePickBar" class="bar noPrint" hidden><strong id="routePickCount"></strong><button class="btn" id="routePickUndo">上一步</button><button class="btn" id="routePickCancel">取消</button><button class="btn primary" id="routePickDone">完成</button></div>
+ <div class="canvasWrap"><div class="canvasStage"><div class="canvas" id="canvas"></div></div></div>
+ <div id="routeSummary" class="hint noPrint"></div>
+ <section class="peopleBox" id="statsBox"><h2>分區統計</h2><div id="stats"></div></section>
+
+ <section class="peopleBox" id="peopleBox">
+  <h2>人員分配</h2>
+  <div class="row noPrint">
+   <input type="text" id="newPerson" placeholder="姓名">
+   <button class="btn" id="addPerson">新增人員</button>
+   <button class="btn primary" id="randomBtn">隨機分配</button>
+  </div>
+  <div class="personChips noPrint" id="personChips"></div>
+  <div class="assignList" id="assignList"></div>
+ </section>
+ <section class="peopleBox noPrint"><h2>資料管理</h2><div class="ver">v2026-12-23 上線候選・觸控防誤觸版</div><div class="hint">更換裝置或網址前請先備份。</div><div class="bar"><button class="btn" id="backupBtn">匯出備份</button><button class="btn" id="restoreBtn">匯入備份</button><input type="file" id="backupFile" accept=".json,application/json" hidden></div></section>
+ <details class="peopleBox noPrint" id="helpBox"><summary>使用說明</summary>
+  <ul class="helpList">
+   <li>拼貨架：選類型及尺數，拖曳定位；點貨架可改名、旋轉、插入或合併。</li>
+   <li>雙面整座移動，陽面與陰面各自計算及上色；端架會依位置納入巡檢。</li>
+   <li>巡檢順序：自動推算，可調整順序或從圖上依序點選；障礙物、不規則走道請自行確認。</li>
+   <li>依尺數分區後，可手動改色，再隨機分配人員。</li>
+   <li>看全圖會依貨架範圍縮放；展開畫布可編輯完整 36×36 空間。</li>
+   <li>每月的版面、巡檢設定、顏色及人員分配獨立保存；新月份沿用最近的前一月份版面及名單，分區與分配重新建立。</li>
+   <li>備份包含所有月份及常用名稱。舊版匯入時，已存在月份依舊版最後共用版面建立，無法恢復過去已刪除的貨架。</li>
+  </ul>
+ </details>
+</div>
+<section id="printReport" aria-hidden="true"><h1 id="reportTitle"></h1><div class="reportBody"><div id="printMap"></div><aside id="printDetails"></aside></div></section>
+<div class="toast" id="toast"></div>
+<dialog class="namePicker noPrint routeEditor" id="routeEditor" aria-labelledby="routeEditorTitle">
+ <div class="nameHeader"><h2 id="routeEditorTitle">調整巡檢順序</h2><button class="btn" id="routeEditorClose">取消</button></div>
+ <div class="bar"><button class="btn" id="routePickStart">從圖上依序點選</button><button class="btn" id="routeAuto">恢復自動</button></div>
+ <div class="hint">依編號移動貨架面，或直接在圖上按巡檢順序點選。</div>
+ <div class="routeList" id="routeList"></div>
+ <div class="nameActions"><button class="btn primary" id="routeEditorSave">儲存順序</button></div>
+</dialog>
+<dialog class="namePicker noPrint" id="namePicker" aria-labelledby="namePickerTitle">
+ <div class="nameHeader"><h2 id="namePickerTitle">貨架名稱</h2><button type="button" class="btn" id="nameClose" aria-label="關閉名稱選擇">關閉</button></div>
+ <form id="nameForm">
+  <label for="shelfNameInput">自訂名稱</label>
+  <input type="text" id="shelfNameInput" placeholder="輸入貨架名稱" autocomplete="off">
+  <div class="nameActions"><button type="button" class="btn" id="nameClear">清除名稱</button><button type="submit" class="btn primary">套用並記住</button></div>
+ </form>
+ <div class="presetsHead"><h3>常用名稱</h3><button type="button" class="btn" id="presetManage">管理</button></div>
+ <input type="search" id="presetSearch" placeholder="搜尋常用名稱" aria-label="搜尋常用名稱" autocomplete="off">
+ <div class="hint" id="presetHint">點一下名稱即可套用到選中的貨架。</div>
+ <div class="presetList" id="presetList"></div>
+</dialog>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id), COLS=36,ROWS=36;
+const KEY="mqc-pieces-v2", LEGACY_KEY="mqc-pieces-v1", PALETTE=["#ef9a9a","#a5d6a7","#90caf9","#ffe082","#ce93d8","#ffcc80","#f48fb1","#80cbc4"], COLOR_NAMES=["紅區","綠區","藍區","黃區","紫區","橘區","粉區","青區"];
+let CELL=20, db=load(),mode="build",kind="single",paint=PALETTE[0],selectedId=null,selectedFace=0,insertMode=false,showRoute=false,history=[],savedError=false,printState=null,nameTarget=null,presetManaging=false,fitView=false,fitAuto=false,routeDraft=null,routePick=null,activeRackGesture=null,rackClickGuardUntil=0;
+function dateMonth(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function monthKey(m){return typeof m==="string"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m);}
+function copyData(v){return JSON.parse(JSON.stringify(v));}
+function cleanPieces(pieces){
+ if(!Array.isArray(pieces))throw Error("找不到貨架資料");
+ const ids=new Set();
+ for(const p of pieces){
+  if(!p||typeof p.id!=="string"||ids.has(p.id)||![2,3,4].includes(p.chi)||!Number.isInteger(p.x)||!Number.isInteger(p.y)||p.x<0||p.y<0)throw Error("貨架格式不正確");
+  ids.add(p.id);p.vertical=!!p.vertical;p.kind=["single","double","end"].includes(p.kind)?p.kind:"single";
+  p.name=typeof p.name==="string"?p.name:"";if(p.kind==="double")p.backName=typeof p.backName==="string"?p.backName:p.name;
+ }return pieces;
+}
+function cleanPeople(v){return Array.isArray(v)?[...new Set(v.filter(n=>typeof n==="string").map(n=>n.trim()).filter(Boolean))]:[];}
+function cleanRoute(r){
+ r=r&&typeof r==="object"&&!Array.isArray(r)?r:{};
+ r.corner=["tl","tr","bl","br"].includes(r.corner)?r.corner:"tl";r.axis=["auto","h","v"].includes(r.axis)?r.axis:"auto";
+ r.manualOrder=Array.isArray(r.manualOrder)?[...new Set(r.manualOrder.filter(x=>typeof x==="string"))]:[];
+ r.pendingRezone=!!r.pendingRezone;return r;
+}
+function normalized(d){
+ if(!d||typeof d!=="object"||(!Array.isArray(d.pieces)&&(!d.months||typeof d.months!=="object"||Array.isArray(d.months))))throw Error("找不到貨架資料");
+ for(const k of ["fills","assign","assignmentStale"]){if(!d[k]||typeof d[k]!=="object"||Array.isArray(d[k]))d[k]={};
+  for(const m of Object.keys(d[k]))if(!monthKey(m)||(k!=="assignmentStale"&&(!d[k][m]||typeof d[k][m]!=="object"||Array.isArray(d[k][m]))))delete d[k][m];
+ }
+ const current=dateMonth(),legacy=!d.months||typeof d.months!=="object"||Array.isArray(d.months);
+ if(legacy){
+  const pieces=cleanPieces(d.pieces),people=cleanPeople(d.people),route=cleanRoute(d.route);
+  const months=[...new Set([current,...Object.keys(d.fills),...Object.keys(d.assign),...Object.keys(d.assignmentStale)])].filter(monthKey);
+  d.months={};for(const m of months){
+   // Old months keep the people who actually appeared in their saved allocation.
+   const roster=m<current?cleanPeople([...people,...Object.values(d.assign[m]||{})]):[...people];
+   d.months[m]={pieces:copyData(pieces),route:copyData(route),people:roster};
+  }
+  d.activeMonth=current;d.legacyMigrated=true;
+ }else{
+  for(const m of Object.keys(d.months)){
+   if(!monthKey(m)){delete d.months[m];continue;}
+   const entry=d.months[m];if(!entry||typeof entry!=="object")throw Error("月份資料格式不正確");
+   entry.pieces=cleanPieces(entry.pieces);entry.route=cleanRoute(entry.route);entry.people=cleanPeople(entry.people);
+  }
+ }
+ const seed=Array.isArray(d.namePresets)?d.namePresets:Object.values(d.months).flatMap(entry=>entry.pieces.flatMap(p=>p.kind==="double"?[p.name,p.backName]:[p.name]));
+ d.namePresets=[...new Set(seed.filter(n=>typeof n==="string").map(n=>n.trim()).filter(Boolean))];
+ d.schemaVersion=2;
+ for(const key of ["pieces","route","people"]){
+  delete d[key];Object.defineProperty(d,key,{configurable:true,enumerable:false,get(){return this.months[this.activeMonth][key];},set(v){this.months[this.activeMonth][key]=v;}});
+ }
+ activateMonth(d,monthKey(d.activeMonth)?d.activeMonth:current);
+ return d;
+}
+function activateMonth(d,m){
+ if(!monthKey(m))m=dateMonth();
+ if(!Object.hasOwn(d.months,m)){
+  const prev=Object.keys(d.months).filter(k=>k<m).sort().at(-1);
+  const from=prev?d.months[prev]:null;
+  d.months[m]=from?{pieces:copyData(from.pieces),people:copyData(from.people),route:{...copyData(from.route),pendingRezone:false}}:{pieces:[],people:[],route:cleanRoute({})};
+ }
+ d.activeMonth=m;return d.months[m];
+}
+function load(){try{const s=localStorage.getItem(KEY)||localStorage.getItem(LEGACY_KEY);if(s)return normalized(JSON.parse(s));}catch(e){console.warn(e);return normalized({pieces:[],loadError:true});}return normalized({pieces:[]});}
+function save(){if(db.loadError)return false;try{localStorage.setItem(KEY,JSON.stringify(db));savedError=false;return true;}catch(e){if(!savedError){savedError=true;toast("儲存失敗，請立即匯出備份");}return false;}}
+function snapshot(){history.push(JSON.stringify(db));if(history.length>50)history.shift();}
+function curMonth(){return db.activeMonth;}
+function monthFills(){const m=curMonth();return db.fills[m]||(db.fills[m]={});}
+function newId(){return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),3500);}
+function pieceW(p){return p.vertical?(p.kind==="double"?2:1):p.chi;}
+function pieceH(p){return p.vertical?p.chi:(p.kind==="double"?2:1);}
+function faceId(p,i=0){return i===0?p.id:p.id+"~b";}
+function selected(){return db.pieces.find(p=>p.id===selectedId);}
+function overlap(a,b){return a.x<b.x+pieceW(b)&&b.x<a.x+pieceW(a)&&a.y<b.y+pieceH(b)&&b.y<a.y+pieceH(a);}
+function valid(p,others=db.pieces,ignore=[]){return p.x>=0&&p.y>=0&&p.x+pieceW(p)<=COLS&&p.y+pieceH(p)<=ROWS&&!others.some(q=>!ignore.includes(q.id)&&overlap(p,q));}
+function allValid(ps){return ps.every(p=>valid(p,ps,[p.id]));}
+function layoutChanged(){if(Object.keys(db.assign[curMonth()]||{}).length)db.assignmentStale[curMonth()]=true;if(usedColors().length)db.route.pendingRezone=true;}
+function colorChanged(){if(Object.keys(db.assign[curMonth()]||{}).length)db.assignmentStale[curMonth()]=true;}
+function firstSpot(p,preferred){if(preferred){const q={...p,...preferred};if(valid(q))return q;}for(let y=0;y<=ROWS-pieceH(p);y++)for(let x=0;x<=COLS-pieceW(p);x++){const q={...p,x,y};if(valid(q))return q;}return null;}
+function makePiece(chi,vertical){return {id:newId(),chi,vertical,kind,x:0,y:0,name:"",...(kind==="double"?{backName:""}:{})};}
+function addPiece(chi,vertical){
+ const p=firstSpot(makePiece(chi,vertical));if(!p){toast("畫布沒有足夠空間");return;}
+ snapshot();db.pieces.push(p);selectedId=p.id;selectedFace=0;layoutChanged();save();render();
+}
+function rawFaces(){
+ return db.pieces.flatMap(p=>Array.from({length:p.kind==="double"?2:1},(_,i)=>{
+  const h=!p.vertical,cross=h?p.y+i:p.x+i,start=h?p.x:p.y;
+  return {id:faceId(p,i),piece:p,chi:p.chi,axis:h?"h":"v",cross,start,end:start+p.chi,side:p.kind==="double"?(i===0?-1:1):p.side===-1||p.side===1?p.side:0,terminal:p.kind==="end",i};
+ }));
+}
+const intervalOverlap=(a,b)=>Math.min(a.end,b.end)-Math.max(a.start,b.start);
+// Legacy single-face racks keep their IDs. Infer direction from back-to-back
+// geometry, then nearest parallel row; users can explicitly choose the front.
+function inferSides(fs){
+ for(const f of fs){
+  if(f.side||f.terminal)continue;
+  const peers=fs.filter(g=>g!==f&&g.axis===f.axis&&!g.terminal&&intervalOverlap(f,g)>0&&g.cross!==f.cross);
+  const adj=peers.filter(g=>Math.abs(g.cross-f.cross)===1);
+  if(adj.length){const above=adj.filter(g=>g.cross<f.cross).reduce((s,g)=>s+intervalOverlap(f,g),0);
+   const below=adj.filter(g=>g.cross>f.cross).reduce((s,g)=>s+intervalOverlap(f,g),0);f.side=above>=below?1:-1;continue;}
+  peers.sort((a,b)=>Math.abs(a.cross-f.cross)-Math.abs(b.cross-f.cross)||b.cross-a.cross);
+  f.side=peers.length?Math.sign(peers[0].cross-f.cross):1;
+ }
+ return fs;
+}
+// A perpendicular legacy single rack that touches the ends of two adjacent
+// parallel faces is a cap, not a separate perpendicular aisle. Keep the old ID.
+function exactCapContact(cap,f){
+ if(cap.axis===f.axis||f.cross<cap.start||f.cross>=cap.end)return null;
+ return f.end===cap.cross?"end":f.start===cap.cross+1?"start":null;
+}
+function detectCaps(fs){
+ for(const cap of fs){
+  if(cap.terminal||cap.piece.kind!=="single"||cap.piece.noAutoCap)continue;
+  const parallel=fs.some(f=>f!==cap&&f.axis===cap.axis&&f.cross===cap.cross&&(f.start===cap.end||f.end===cap.start));
+  if(parallel)continue;
+  for(const at of ["start","end"]){
+   const rows=new Set(fs.filter(f=>f!==cap&&f.piece.kind!=="end"&&exactCapContact(cap,f)===at).map(f=>f.cross));
+   if([...rows].some(y=>rows.has(y+1))){cap.terminal=true;cap.autoTerminal=true;break;}
+  }
+ }
+ return fs;
+}
+function faceCenter(f){return f.axis==="h"?{x:(f.start+f.end)/2,y:f.cross+.5}:{x:f.cross+.5,y:(f.start+f.end)/2};}
+function distanceToEnd(cap,f,at){
+ const c=faceCenter(cap),t=f[at],x=f.axis==="h"?t:f.cross+.5,y=f.axis==="h"?f.cross+.5:t;
+ return Math.abs(c.x-x)+Math.abs(c.y-y);
+}
+function isExposedRowEnd(f,at,faces){
+ return !faces.some(g=>g!==f&&g.id!==f.id&&g.axis===f.axis&&g.cross===f.cross&&(at==="start"?g.end===f.start:g.start===f.end));
+}
+function getLanes(){
+ const fs=inferSides(detectCaps(rawFaces())), lanes=[];
+ for(const axis of ["h","v"]){
+  const map=new Map();
+  for(const f of fs.filter(f=>f.axis===axis&&!f.terminal)){
+   const key=f.cross+":"+f.side;
+   if(!map.has(key))map.set(key,{key,axis,cross:f.cross,edge:f.cross+(f.side>0?1:0),side:f.side,faces:[],start:Infinity,end:-Infinity});
+   const r=map.get(key);r.faces.push(f);r.start=Math.min(r.start,f.start);r.end=Math.max(r.end,f.end);
+  }
+  const rows=[...map.values()].sort((a,b)=>a.cross-b.cross||a.side-b.side);
+  const used=new Set();
+  for(const row of rows){
+   if(used.has(row))continue;
+   let partner=null;
+   // Opposite fronts must face the same corridor, with an actual gap.
+   if(row.side===1){
+    const candidates=rows.filter(r=>!used.has(r)&&r.side===-1&&r.edge>row.edge&&r.faces.some(a=>row.faces.some(b=>intervalOverlap(a,b)>0)));
+    candidates.sort((a,b)=>a.edge-b.edge);
+    partner=candidates.find(r=>!rows.some(mid=>mid.cross>row.cross&&mid.cross<r.cross&&mid.faces.some(a=>row.faces.some(b=>intervalOverlap(a,b)>0))))||null;
+   }
+   const pair=[row,...(partner?[partner]:[])];pair.forEach(r=>used.add(r));
+   lanes.push({axis,rows:pair,cross:pair.reduce((s,r)=>s+r.edge,0)/pair.length,start:Math.min(...pair.map(r=>r.start)),end:Math.max(...pair.map(r=>r.end))});
+  }
+ }
+ // Keep caps out of the main aisle ordering. Caps that are genuinely
+ // isolated get their own row instead of being silently omitted.
+ const ordinary=fs.filter(f=>!f.terminal),caps=[];
+ for(const cap of fs.filter(f=>f.terminal)){
+  const near=ordinary.some(f=>["start","end"].some(at=>
+   exactCapContact(cap,f)===at||(isExposedRowEnd(f,at,ordinary)&&distanceToEnd(cap,f,at)<=4)));
+  if(near)caps.push(cap);
+  else{
+   const row={axis:cap.axis,cross:cap.cross,edge:cap.cross+.5,side:1,faces:[cap],start:cap.start,end:cap.end};
+   lanes.push({axis:cap.axis,rows:[row],cross:row.edge,start:row.start,end:row.end});
+  }
+ }
+ return {lanes,caps};
+}
+// Assign each cap to the actual point in the S route at which its adjoining
+// shelf ends. If both bordering faces meet at the same turn, use that turn.
+function weaveCaps(main,caps){
+ const slots=new Map(),ordinary=main.filter(f=>!f.terminal);
+ for(const cap of caps){
+  const exact=[],near=[];
+  for(let i=0;i<main.length;i++){
+   const f=main[i];if(f.terminal)continue;
+   const contact=exactCapContact(cap,f);
+   for(const at of ["start","end"]){
+    const before=(at==="start")===f.ascending,slot=i+(before?0:1);
+    const candidate={slot,anchor:f,before,dist:distanceToEnd(cap,f,at)};
+    if(contact===at)exact.push(candidate);
+    else if(isExposedRowEnd(f,at,ordinary)&&candidate.dist<=4)near.push(candidate);
+   }
+  }
+  const options=exact.length?exact:near;
+  if(!options.length){const fallback={...cap,lane:main.at(-1)?.lane||1,row:main.at(-1)?.row||1,ascending:true};(slots.get(main.length)||slots.set(main.length,[]).get(main.length)).push({face:fallback,before:false});continue;}
+  const grouped=new Map();
+  for(const c of options){if(!grouped.has(c.slot))grouped.set(c.slot,[]);grouped.get(c.slot).push(c);}
+  const candidates=[...grouped.entries()];
+  candidates.sort((a,b)=>exact.length?(b[1].length-a[1].length||a[0]-b[0]):(Math.min(...a[1].map(c=>c.dist))-Math.min(...b[1].map(c=>c.dist))||a[0]-b[0]));
+  const [slot,neighbors]=candidates[0];
+  neighbors.sort((a,b)=>Number(a.before)-Number(b.before)||a.dist-b.dist);
+  const chosen=neighbors[0],f=chosen.anchor;
+  const face={...cap,lane:f.lane,row:f.row,ascending:f.ascending,anchorId:f.id};
+  if(!slots.has(slot))slots.set(slot,[]);
+  slots.get(slot).push({face,before:chosen.before,anchor:f});
+ }
+ const result=[];
+ for(let i=0;i<=main.length;i++){
+  const list=slots.get(i)||[];
+  // At a gap, finish the preceding rack's cap before the next rack's cap.
+  list.sort((a,b)=>Number(a.before)-Number(b.before)||
+   (a.anchor?.axis==="v"?faceCenter(a.face).y-faceCenter(b.face).y:faceCenter(a.face).x-faceCenter(b.face).x)*(a.face.ascending?1:-1)||a.face.id.localeCompare(b.face.id));
+  result.push(...list.map(x=>x.face));
+  if(i<main.length)result.push(main[i]);
+ }
+ return result;
+}
+function autoRoutePlan(){
+ const {lanes,caps}=getLanes(),corner=db.route.corner;
+ const primary=db.route.axis==="auto"?(lanes.filter(l=>l.axis==="h").flatMap(l=>l.rows).reduce((s,r)=>s+r.faces.reduce((a,f)=>a+f.chi,0),0)>=lanes.filter(l=>l.axis==="v").flatMap(l=>l.rows).reduce((s,r)=>s+r.faces.reduce((a,f)=>a+f.chi,0),0)?"h":"v"):db.route.axis;
+ const lowX=corner[1]==="l",lowY=corner[0]==="t";
+ const groups=[primary,primary==="h"?"v":"h"];const order=[];let laneNumber=0,rowNumber=0;
+ for(const axis of groups){
+  const crossAscending=axis==="h"?lowY:lowX;
+  const group=lanes.filter(l=>l.axis===axis).sort((a,b)=>(a.cross-b.cross)*(crossAscending?1:-1)||a.start-b.start);
+  let ascending=axis==="h"?lowX:lowY;
+  for(const lane of group){
+   laneNumber++;
+   const rows=[...lane.rows].sort((a,b)=>(a.cross-b.cross)*(crossAscending?1:-1));
+   for(const row of rows){
+    rowNumber++;
+    const main=[...row.faces].sort((a,b)=>(a.start-b.start)*(ascending?1:-1)||a.id.localeCompare(b.id));
+    for(const f of main)order.push({...f,lane:laneNumber,row:rowNumber,ascending});
+    ascending=!ascending;
+   }
+  }
+ }
+ const woven=weaveCaps(order,caps);
+ return {order:woven,laneCount:laneNumber,rowCount:rowNumber,primary,capCount:woven.filter(f=>f.terminal).length,autoCapCount:woven.filter(f=>f.autoTerminal).length};
+}
+function routePlan(){
+ const auto=autoRoutePlan(),manual=db.route.manualOrder||[];
+ if(!manual.length)return {...auto,manual:false};
+ const byId=new Map(auto.order.map(f=>[f.id,f])),order=[];
+ for(const id of manual){if(byId.has(id)){order.push(byId.get(id));byId.delete(id);}}
+ if(!order.length)return {...auto,manual:false};
+ order.push(...byId.values());return {...auto,order,manual:true};
+}
+function routeOrder(){return routePlan().order;}
+function setManualOrder(ids){
+ const byId=new Set(rawFaces().map(f=>f.id)),all=autoRoutePlan().order.map(f=>f.id);
+ const order=[...new Set(ids.filter(id=>byId.has(id)))];for(const id of all)if(!order.includes(id))order.push(id);
+ snapshot();db.route.manualOrder=order;db.route.pendingRezone=usedColors().length>0;showRoute=true;save();render();
+}
+function replaceManualId(oldId,newId){if(db.route.manualOrder.length)db.route.manualOrder=db.route.manualOrder.map(id=>id===oldId?newId:id);}
+
+// Partition a contiguous route. Within a modest workload tolerance choose
+// whole corridors before whole rows; fall back to balanced contiguous cuts.
+function partition(order,zones){
+ const n=order.length,total=order.reduce((s,f)=>s+f.chi,0),target=total/zones,prefix=[0];
+ order.forEach(f=>prefix.push(prefix.at(-1)+f.chi));
+ const cap=Math.max(...order.map(f=>f.chi),target*.15);
+ const indices=new Map(order.map((f,i)=>[f.id,i])),capLinks=Array(n+1).fill(0);
+ for(let i=0;i<n;i++){const anchor=indices.get(order[i].anchorId);if(anchor===undefined||(db.route.manualOrder.length&&Math.abs(i-anchor)>2))continue;for(let j=Math.min(i,anchor)+1;j<=Math.max(i,anchor);j++)capLinks[j]++;}
+ const boundary=j=>j===0?0:order[j-1].lane!==order[j].lane?0:order[j-1].row!==order[j].row?1:2;
+ function solve(strict){
+  const dp=Array.from({length:zones+1},()=>Array(n+1).fill(Infinity)),cut=Array.from({length:zones+1},()=>Array(n+1).fill(-1));dp[0][0]=0;
+  for(let z=1;z<=zones;z++)for(let i=z;i<=n-(zones-z);i++)for(let j=z-1;j<i;j++){
+   if(!Number.isFinite(dp[z-1][j]))continue;
+   const error=prefix[i]-prefix[j]-target;if(strict&&Math.abs(error)>cap+1e-8)continue;
+   const b=boundary(j);
+   // Strict pass: minimize cuts within a row first, then within a corridor.
+   const penalty=strict?(b===2?(zones+1)*1e7:b===1?1e7:0)+capLinks[j]*(zones+1)*(zones+1)*1e7:(b+2*capLinks[j])*Math.pow(Math.max(2,target*.12),2);
+   const score=dp[z-1][j]+error*error+penalty;
+   if(score<dp[z][i]){dp[z][i]=score;cut[z][i]=j;}
+  }
+  if(!Number.isFinite(dp[zones][n]))return null;
+  const bounds=[n];let i=n;for(let z=zones;z>0;z--){i=cut[z][i];bounds.unshift(i);}return bounds;
+ }
+ const bounds=solve(true)||solve(false);
+ return bounds.slice(0,-1).map((j,z)=>order.slice(j,bounds[z+1]));
+}
+function usedColors(){const f=monthFills();return PALETTE.filter(c=>rawFaces().some(p=>f[p.id]===c));}
+function statsData(){const all=rawFaces(),fills=monthFills(),zones=usedColors().map(c=>{const members=all.filter(f=>fills[f.id]===c);return {color:c,count:members.length,chi:members.reduce((s,f)=>s+f.chi,0)};});return {all,total:all.reduce((s,f)=>s+f.chi,0),zones,unassigned:all.filter(f=>!PALETTE.includes(fills[f.id]))};}
+function renderStats(){
+ const {all,total,zones,unassigned}=statsData();const stats=$("stats");stats.replaceChildren();
+ const summary=document.createElement("div");summary.className="statSummary";
+ for(const [label,val] of [["座數",db.pieces.length],["貨架面數",all.length],["總尺數",total+" 尺"],["平均每區",zones.length?((zones.reduce((s,z)=>s+z.chi,0)/zones.length).toFixed(1)+" 尺"):"—"]]){
+  const b=document.createElement("div"),s=document.createElement("small"),v=document.createElement("strong");s.textContent=label;v.textContent=val;b.append(s,v);summary.append(b);
+ }stats.append(summary);
+ const max=Math.max(1,...zones.map(z=>z.chi));
+ for(const z of zones){const row=document.createElement("div");row.className="zoneRow";
+  const sw=document.createElement("span");sw.style.cssText="width:16px;height:16px;border-radius:4px;border:1px solid #aaa;background:"+z.color;
+  const name=document.createElement("span");name.textContent=COLOR_NAMES[PALETTE.indexOf(z.color)];
+  const bar=document.createElement("div");bar.className="zoneTrack";const fill=document.createElement("span");fill.style.width=(z.chi/max*100)+"%";fill.style.background=z.color;bar.append(fill);
+  const label=document.createElement("span");label.textContent=z.chi+"尺 · "+z.count+"面";row.append(sw,name,bar,label);stats.append(row);
+ }
+ const note=document.createElement("div");note.className="hint";const gap=zones.length?Math.max(...zones.map(z=>z.chi))-Math.min(...zones.map(z=>z.chi)):0;
+ note.textContent="未分區："+unassigned.length+" 面（"+unassigned.reduce((s,f)=>s+f.chi,0)+" 尺）"+(zones.length?"　最大分區差距："+gap+" 尺":"");stats.append(note);
+}
+function renderSelOnly(){
+ const p=selected();$("selBar").classList.toggle("show",mode==="build"&&!routePick&&!!p);
+ document.querySelectorAll(".piece").forEach(el=>el.classList.toggle("sel",mode==="build"&&!routePick&&el.dataset.id===selectedId));
+ $("insertBtn").textContent=insertMode?"完成插入":"插入";
+ if(!p)return;
+ $("selInfo").textContent=(p.name?p.name+" ":"")+p.chi+"尺 · "+({single:"單面",double:"雙面",end:"端架"}[p.kind])+(p.vertical?"直":"橫");
+ $("mergeBtn").hidden=p.kind!=="single";$("splitBtn").hidden=p.kind!=="double";$("faceBtn").hidden=p.kind!=="single";
+ const side=p.side===-1?(p.vertical?"左":"上"):p.side===1?(p.vertical?"右":"下"):"自動";$("faceBtn").textContent="檢查面："+side;
+ $("capRoleBtn").hidden=p.kind==="double";$("capRoleBtn").textContent=p.kind==="end"?"端架辨識：指定端架":p.noAutoCap?"端架辨識：指定一般貨架":"端架辨識：自動";
+ $("nameBtn").textContent=p.kind==="double"?"改"+(selectedFace===1?"陰":"陽")+"面名稱":"改名稱";
+}
+// Display dimensions on the inspection side, independent of the name and
+// independent of the data used for calculating dimensions and zones.
+function sizeSide(f,faceMap){
+ if(f.terminal){
+  const anchor=faceMap.get(f.anchorId);
+  if(anchor){
+   const contact=exactCapContact(f,anchor);
+   if(contact)return contact==="start"?-1:1;
+   const a=faceCenter(anchor),b=faceCenter(f);
+   return (f.axis==="h"?b.y-a.y:b.x-a.x)<0?-1:1;
+  }
+ }
+ return f.side===-1?-1:1;
+}
+function edgeBlocked(f,side,faces){
+ const sideEdge=f.cross+(side>0?1:0),mid=(f.start+f.end)/2;
+ // Check the narrow band immediately outside the label, not the rack body.
+ const depth=(Math.min(11,Math.max(7.5,CELL*.46))+3)/CELL;
+ const a=side>0?sideEdge:sideEdge-depth,b=side>0?sideEdge+depth:sideEdge;
+ return faces.some(g=>{
+  if(g.id===f.id)return false;
+  const across0=g.axis===f.axis?g.cross:g.start,across1=g.axis===f.axis?g.cross+1:g.end;
+  const along0=g.axis===f.axis?g.start:g.cross,along1=g.axis===f.axis?g.end:g.cross+1;
+  return across0<b&&across1>a&&along0<mid+.4&&along1>mid-.4;
+ });
+}
+function makeSizeNote(f,faceMap,faces,routeNumber){
+ let side=sizeSide(f,faceMap),inside=edgeBlocked(f,side,faces);
+ if(inside&&f.piece.kind!=="double"&&!edgeBlocked(f,-side,faces)){side=-side;inside=false;}
+ // Stagger the two labels if a very narrow aisle cannot accommodate both
+ // centered annotations. The face names are unaffected.
+ const edge=f.cross+(side>0?1:0);
+ const narrow=!inside&&faces.some(g=>g.id!==f.id&&g.axis===f.axis&&sizeSide(g,faceMap)===-side&&intervalOverlap(f,g)>.75&&
+  ((g.cross+(side>0?0:1))-edge)*side>0&&((g.cross+(side>0?0:1))-edge)*side<=1.1);
+ const position=narrow?(side>0?32:68):50;
+ const note=document.createElement("span");
+ note.className="sizeNote "+(inside?"inside":f.axis==="h"?(side>0?"below":"above"):(side>0?"right":"left"));
+ note.dataset.faceId=f.id;note.setAttribute("aria-hidden","true");
+ if(routeNumber!==undefined){
+  const num=document.createElement("span");num.className="routeIndex"+(routeNumber==="＋"?" pending":"");num.textContent=String(routeNumber);note.append(num);
+ }
+ const size=document.createElement("span");size.className="sizeText";size.textContent=f.chi+"尺";note.append(size);
+ if(routeNumber!==undefined&&!inside){
+  const available=f.chi*CELL-2,chars=String(routeNumber).length*.65+3.2;
+  const font=Math.max(5.5,Math.min(11,Math.max(7.5,CELL*.46),available/chars));
+  note.style.fontSize=font+"px";
+ }
+ if(!inside)note.style[f.axis==="h"?"left":"top"]=position+"%";
+ return {note,inside};
+}
+function rackBounds(){
+ if(!db.pieces.length)return {x:0,y:0,w:COLS,h:ROWS};
+ const x=Math.min(...db.pieces.map(p=>p.x)),y=Math.min(...db.pieces.map(p=>p.y));
+ return {x,y,w:Math.max(1,Math.max(...db.pieces.map(p=>p.x+pieceW(p)))-x),h:Math.max(1,Math.max(...db.pieces.map(p=>p.y+pieceH(p)))-y)};
+}
+function displayBounds(){return fitView||printState?rackBounds():{x:0,y:0,w:COLS,h:ROWS};}
+function fittedCell(b){
+ const wrap=document.querySelector(".canvasWrap"),width=wrap.clientWidth||window.innerWidth||390;
+ return Math.max(3,Math.min(48,(width-38)/b.w,((window.innerHeight||844)*.70-32)/b.h));
+}
+// A whole shelf gesture is one logical operation. Never re-render the
+// toolbar, paint or route order on pointerdown. Capture the original face
+// and keep pointer capture until release/cancel.
+function blockEvent(e){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();}
+document.addEventListener("pointerdown",e=>{
+ if(activeRackGesture&&e.pointerId!==activeRackGesture.pointerId){blockEvent(e);return;}
+ // A fresh user press is a new operation, so normal toolbar taps immediately
+ // after selecting are allowed; residual native clicks from the old press are not.
+ if(!activeRackGesture&&e.isPrimary!==false)rackClickGuardUntil=0;
+},true);
+document.addEventListener("click",e=>{
+ if(activeRackGesture||Date.now()<rackClickGuardUntil)blockEvent(e);
+},true);
+document.addEventListener("keydown",e=>{
+ if(!activeRackGesture&&(e.key==="Enter"||e.key===" "))rackClickGuardUntil=0;
+},true);
+window.addEventListener("blur",()=>{if(activeRackGesture)activeRackGesture.cancel();});
+function beginRackGesture(e,el,p,bounds){
+ if(e.isPrimary===false||e.button!==0&&e.pointerType==="mouse"||activeRackGesture)return;
+ if(e.cancelable)e.preventDefault();
+ const face=Number(e.target.closest(".face")?.dataset.face||0),id=faceId(p,face);
+ const action=routePick?"route":mode==="paint"?"paint":"build";
+ const startMonth=curMonth(),startRoute=routePick,chosenPaint=paint;
+ const sx=e.clientX,sy=e.clientY,ox=p.x,oy=p.y,cell=CELL,pointerId=e.pointerId;
+ const threshold=action==="build"?Math.max(2,Math.min(6,cell*.35)):8;
+ let candidate={...p},crossed=false,ended=false;
+ const move=ev=>{
+  if(ev.pointerId!==pointerId||ended)return;
+  if(ev.cancelable)ev.preventDefault();
+  const dx=ev.clientX-sx,dy=ev.clientY-sy;
+  if(Math.hypot(dx,dy)>threshold)crossed=true;
+  if(action!=="build"||!crossed)return;
+  candidate={...p,x:Math.max(0,Math.min(COLS-pieceW(p),Math.round(ox+dx/cell))),y:Math.max(0,Math.min(ROWS-pieceH(p),Math.round(oy+dy/cell)))};
+  el.style.left=(candidate.x-bounds.x)*cell+"px";el.style.top=(candidate.y-bounds.y)*cell+"px";
+  el.classList.toggle("invalid",!valid(candidate,db.pieces,[p.id]));
+ };
+ const cleanup=()=>{
+  document.removeEventListener("pointermove",move,true);
+  document.removeEventListener("pointerup",finish,true);
+  document.removeEventListener("pointercancel",finish,true);
+  el.removeEventListener("lostpointercapture",lost);
+  el.classList.remove("touching");
+  try{if(el.hasPointerCapture?.(pointerId))el.releasePointerCapture(pointerId);}catch(_){}
+ };
+ const finish=ev=>{
+  if(ev.pointerId!==pointerId||ended)return;
+  const released=ev.type==="pointerup";
+  if(released)move(ev); // account for the final coordinates, even without pointermove
+  ended=true;
+  // Cancel the legacy/synthetic click before any UI is moved. The document
+  // capture guard also catches a click retargeted onto a just-opened toolbar.
+  rackClickGuardUntil=Date.now()+1000;
+  activeRackGesture=null;cleanup();
+  if(ev.cancelable)ev.preventDefault();ev.stopImmediatePropagation?.();
+  if(!released||curMonth()!==startMonth||!db.pieces.includes(p)){
+   if(curMonth()===startMonth&&db.pieces.includes(p)&&action==="build"){
+    el.style.left=(ox-bounds.x)*cell+"px";el.style.top=(oy-bounds.y)*cell+"px";
+    el.classList.toggle("invalid",!valid(p,db.pieces,[p.id]));
+   }
+   return;
+  }
+  if(action==="route"){
+   if(!crossed&&routePick===startRoute)pickRouteFace(id);
+   return;
+  }
+  if(action==="paint"){
+   if(crossed||mode!=="paint"||routePick)return;
+   const fills=monthFills();if((fills[id]||null)===chosenPaint)return;
+   snapshot();if(chosenPaint)fills[id]=chosenPaint;else delete fills[id];colorChanged();save();render();return;
+  }
+  if(mode!=="build"||routePick)return;
+  const moved=candidate.x!==ox||candidate.y!==oy;
+  if(moved){
+   if(valid(candidate,db.pieces,[p.id])){snapshot();p.x=candidate.x;p.y=candidate.y;layoutChanged();save();}
+   else toast("這個位置已有貨架，未移動");
+  }
+  // Selection and toolbar are committed only after the original finger lifts.
+  selectedId=p.id;selectedFace=face;render();
+ };
+ const lost=ev=>{if(!ended&&ev.pointerId===pointerId)finish(ev);};
+ activeRackGesture={pointerId,cancel:()=>finish({pointerId,type:"pointercancel",cancelable:false})};
+ el.classList.add("touching");
+ try{el.setPointerCapture(pointerId);}catch(_){}
+ document.addEventListener("pointermove",move,{capture:true,passive:false});
+ document.addEventListener("pointerup",finish,true);
+ document.addEventListener("pointercancel",finish,true);
+ el.addEventListener("lostpointercapture",lost);
+}
+function render(){
+ $("modeBuild").classList.toggle("on",mode==="build");$("modePaint").classList.toggle("on",mode==="paint");$("palette").classList.toggle("show",mode==="paint"&&!routePick);$("piecePalette").style.display=mode==="build"&&!routePick?"flex":"none";$("typeBar").style.display=mode==="build"&&!routePick?"flex":"none";
+ $("hint").hidden=!insertMode||!!routePick;$("hint").textContent="選擇相同方向及類型的貨架。";
+ $("routePickBar").hidden=!routePick;$("routePickCount").textContent=routePick?"依序點選："+routePick.picked.length+"／"+routePick.total:"";
+ $("routePickUndo").disabled=!routePick?.picked.length;
+ for(const id of ["modeBuild","modePaint","ratioBtn","month","routeBtn","routeEditBtn","startCorner","axis","addPerson","randomBtn","restoreBtn"])$(id).disabled=!!routePick;
+ $("fullCanvasBtn").hidden=!fitView;$("routeEditBtn").hidden=!showRoute||!!routePick;
+ document.querySelectorAll("#kindSeg [data-kind]").forEach(b=>b.classList.toggle("on",b.dataset.kind===kind));
+ $("startCorner").value=db.route.corner;$("axis").value=db.route.axis;
+ const pp=$("piecePalette");pp.replaceChildren();for(const chi of [2,3,4])for(const vertical of [false,true]){
+  const b=document.createElement("button");b.className="pieceBtn "+(vertical?"v":"h")+chi;b.append(document.createTextNode(chi+"尺"));const dir=document.createElement("small");dir.textContent=vertical?"直":"橫";b.append(dir);b.title=chi+"尺"+(vertical?"直向":"橫向");b.onclick=()=>insertMode?insertPiece(chi,vertical):addPiece(chi,vertical);pp.append(b);
+ }
+ const pal=$("palette");pal.replaceChildren();for(const color of [...PALETTE,null]){
+  const b=document.createElement("button");b.className="swatch"+(paint===color?" on":"")+(color?"":" erase");if(color){b.style.background=color;b.setAttribute("aria-label",COLOR_NAMES[PALETTE.indexOf(color)]);}else b.textContent="擦掉";b.onclick=()=>{paint=color;render();};pal.append(b);
+ }
+ const bounds=displayBounds();if(fitView&&fitAuto&&!printState)CELL=fittedCell(bounds);document.querySelector(".canvasStage").classList.toggle("fitted",fitView||!!printState);
+ const canvas=$("canvas");canvas.replaceChildren();canvas.style.width=bounds.w*CELL+"px";canvas.style.height=bounds.h*CELL+"px";canvas.style.backgroundSize=CELL+"px "+CELL+"px";canvas.style.setProperty("--faceFont",Math.max(9,CELL*.62)+"px");canvas.style.setProperty("--sizeFont",Math.max(7.5,CELL*.46)+"px");
+ const fills=monthFills(),plan=routePlan(),indices=new Map((routePick?routePick.picked:plan.order.map(f=>f.id)).map((id,i)=>[id,i+1])),faceMap=new Map(plan.order.map(f=>[f.id,f]));
+ const invalid=db.pieces.filter(p=>!valid(p,db.pieces,[p.id]));
+ if(invalid.length)$("routeSummary").textContent="提醒："+invalid.length+" 座舊貨架重疊或超出畫布，請先調整位置再自動分區。";
+ else $("routeSummary").textContent=plan.order.length?(plan.manual?"手動巡檢":"自動巡檢")+" · "+plan.rowCount+" 排 · "+plan.capCount+" 座端架"+(db.route.pendingRezone&&usedColors().length?" · 順序或版面已變更，請確認分區":""):"尚未建立貨架";
+ for(const p of db.pieces){
+  const el=document.createElement("div");el.dataset.id=p.id;el.className="piece "+p.kind+(p.vertical?" vertical":"")+(invalid.includes(p)?" invalid":"");
+  el.style.left=(p.x-bounds.x)*CELL+"px";el.style.top=(p.y-bounds.y)*CELL+"px";el.style.width=pieceW(p)*CELL+"px";el.style.height=pieceH(p)*CELL+"px";
+  const outsideNotes=[];
+  for(let i=0;i<(p.kind==="double"?2:1);i++){
+   const face=document.createElement("div"),id=faceId(p,i);face.className="face"+(routePick?.picked.includes(id)?" picked":"");face.dataset.face=i;
+   if(PALETTE.includes(fills[id]))face.style.background=fills[id];
+   const n=(i===0?p.name:p.backName)||"",routeFace=faceMap.get(id),isCap=!!routeFace?.terminal;
+   const faceLabel=p.kind==="double"?(i===0?"陽":"陰"):isCap&&!n.trim()?"端":"";
+   // Custom cap names take precedence over the generic cap marker.
+   const nameText=[faceLabel,n.trim()].filter(Boolean).join(" ");
+   const nameEl=document.createElement("span");nameEl.className="shelfName";nameEl.textContent=nameText;
+   if(isCap&&nameText){const maxFont=Math.max(6,Math.min(16,Math.max(9,CELL*.62),(p.chi*CELL-5)/Math.max(1,Array.from(nameText).length)));nameEl.style.fontSize=maxFont+"px";}
+   face.append(nameEl);
+   face.title=[nameText,p.chi+"尺"].filter(Boolean).join(" ");face.setAttribute("aria-label",face.title);
+   if(routeFace){const num=showRoute?(indices.get(id)??"＋"):undefined;const {note,inside}=makeSizeNote(routeFace,faceMap,plan.order,num);if(inside){face.classList.add("hasInsideNote");face.append(note);}else outsideNotes.push(note);if(num!==undefined)face.title="巡檢 "+num+" · "+face.title;}
+   if(p.kind==="single"&&!isCap&&mode==="build"&&faceMap.get(id)?.side){const d=document.createElement("span");d.className="faceDir";d.textContent=p.vertical?(faceMap.get(id).side<0?"←":"→"):(faceMap.get(id).side<0?"↑":"↓");face.append(d);}
+   
+   el.append(face);
+  }
+  el.append(...outsideNotes);
+  canvas.append(el);
+  el.addEventListener("pointerdown",e=>beginRackGesture(e,el,p,bounds));
+
+ }
+ renderSelOnly();renderStats();renderPeople();$("undoBtn").disabled=!history.length||!!routePick;$("routeBtn").textContent="巡檢順序";$("routeBtn").setAttribute("aria-pressed",String(showRoute));$("printTitle").textContent="MQC 貨架分區 · "+curMonth();
+}
+function insertPiece(chi,vertical){
+ const sel=selected();if(!sel){insertMode=false;addPiece(chi,vertical);return;}
+ if(vertical!==sel.vertical){toast("請選擇與原貨架相同方向的規格");return;}
+ if(kind!==sel.kind){toast("插入類型需與已選貨架相同");return;}
+ const axis=vertical?"y":"x",cross=vertical?"x":"y",length=vertical?pieceH:pieceW,depth=vertical?pieceW:pieceH;
+ const end=sel[axis]+length(sel),bands=[sel];
+ // Preserve the original paired insertion for aligned legacy single racks.
+ if(sel.kind==="single"){
+  const neighbor=db.pieces.find(p=>p.id!==sel.id&&p.kind==="single"&&p.vertical===sel.vertical&&p[axis]===sel[axis]&&p.chi===sel.chi&&Math.abs(p[cross]-sel[cross])===1);
+  if(neighbor)bands.push(neighbor);
+ }
+ const next=db.pieces.map(p=>{
+  const move=bands.some(b=>p[cross]<b[cross]+depth(b)&&p[cross]+depth(p)>b[cross]&&p[axis]>=end);
+  return move?{...p,[axis]:p[axis]+chi}:{...p};
+ });
+ const added=bands.map(b=>({...makePiece(chi,vertical),[axis]:end,[cross]:b[cross]}));
+ if(!allValid([...next,...added])){toast("插入後會重疊或超出畫布，未變更");return;}
+ snapshot();db.pieces=[...next,...added];selectedId=added[0].id;selectedFace=0;layoutChanged();save();render();toast("已插入，可以繼續新增");
+}
+function mergeSelected(){
+ const p=selected();if(!p||p.kind!=="single")return;
+ const axis=p.vertical?"y":"x",cross=p.vertical?"x":"y";
+ const candidates=db.pieces.filter(q=>q.id!==p.id&&q.kind==="single"&&q.vertical===p.vertical&&q.chi===p.chi&&q[axis]===p[axis]&&Math.abs(q[cross]-p[cross])===1);
+ if(!candidates.length){toast("需要同尺數、同方向且背靠背對齊的單面貨架");return;}
+ let q=candidates[0];
+ if(candidates.length>1){const answer=prompt("合併哪一側？ 1＝"+(p.vertical?"左":"上")+"側，2＝"+(p.vertical?"右":"下")+"側","1");if(answer===null)return;if(!["1","2"].includes(answer)){toast("請輸入 1 或 2");return;}q=candidates.find(x=>answer==="1"?x[cross]<p[cross]:x[cross]>p[cross]);}
+ const [a,b]=[p,q].sort((u,v)=>u[cross]-v[cross]);
+ const merged={...a,kind:"double",backName:b.name};delete merged.side;
+ if(!valid(merged,db.pieces,[a.id,b.id])){toast("合併後的位置不合法");return;}
+ if(!confirm("合併本月這兩座單面貨架？名稱及顏色會保留。"))return;
+ snapshot();
+ const f=monthFills();if(Object.hasOwn(f,b.id))f[faceId(merged,1)]=f[b.id];delete f[b.id];replaceManualId(b.id,faceId(merged,1));
+ db.pieces=db.pieces.filter(x=>x.id!==b.id).map(x=>x.id===a.id?merged:x);selectedId=a.id;selectedFace=0;save();render();toast("已合併雙面");
+}
+function splitSelected(){
+ const p=selected();if(!p||p.kind!=="double")return;
+ const a={...p,kind:"single",side:-1};delete a.backName;
+ const b={...a,id:newId(),side:1,name:p.backName||"",x:p.x+(p.vertical?1:0),y:p.y+(p.vertical?0:1)};
+ snapshot();const f=monthFills();if(Object.hasOwn(f,faceId(p,1)))f[b.id]=f[faceId(p,1)];delete f[faceId(p,1)];replaceManualId(faceId(p,1),b.id);
+ db.pieces=db.pieces.flatMap(x=>x.id===p.id?[a,b]:[x]);selectedId=a.id;selectedFace=0;save();render();toast("已拆成兩個單面，顏色保留");
+}
+function removePerson(name){
+ if(!db.people.includes(name)||!confirm("移除本月 "+name+"？其他月份紀錄不變。"))return;
+ snapshot();db.people=db.people.filter(n=>n!==name);
+ if(Object.values(db.assign[curMonth()]||{}).includes(name))db.assignmentStale[curMonth()]=true;
+ save();render();
+}
+function renderPeople(){
+ const chips=$("personChips");chips.replaceChildren();
+ for(const name of db.people){
+  const chip=document.createElement("span");chip.className="personChip";chip.textContent=name+" ";
+  const del=document.createElement("button");del.textContent="✕";del.setAttribute("aria-label","移除 "+name);
+  del.disabled=!!routePick;del.onclick=()=>removePerson(name);chip.append(del);chips.append(chip);
+ }
+ const box=$("assignList");box.replaceChildren();
+ const assign=db.assign[curMonth()]||{},used=usedColors(),{zones}=statsData();
+ if(!used.length){const hint=document.createElement("div");hint.className="hint";hint.textContent="尚未分區";box.append(hint);return;}
+ const removed=used.some(c=>assign[c]&&!db.people.includes(assign[c]));
+ if(db.assignmentStale[curMonth()]||removed){const warning=document.createElement("div");warning.className="hint assignWarning";warning.textContent=removed?"人員已移除，請重新分配。":"資料已變更，請重新分配。";box.append(warning);}
+ for(const {color,chi,count} of zones){
+  const row=document.createElement("div");row.className="assignRow";const sw=document.createElement("span");sw.className="assignSwatch";sw.style.background=color;
+  const txt=document.createElement("span"),gone=assign[color]&&!db.people.includes(assign[color]);if(gone)row.classList.add("removed");txt.textContent=COLOR_NAMES[PALETTE.indexOf(color)]+"："+(assign[color]||"未分配")+(gone?"（已移除）":"")+" · "+chi+"尺／"+count+"面";row.append(sw,txt);box.append(row);
+ }
+ const unassigned=db.people.filter(n=>!used.some(c=>assign[c]===n));
+ if(unassigned.length&&used.some(c=>assign[c])){const note=document.createElement("div");note.className="hint";note.textContent="這次沒分到："+unassigned.join("、");box.append(note);}
+}
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function addPerson(){const inp=$("newPerson"),name=inp.value.trim();if(!name)return;if(db.people.includes(name)){toast("這個人已在名單裡");return;}snapshot();db.people.push(name);inp.value="";save();render();}
+$("addPerson").onclick=addPerson;$("newPerson").addEventListener("keydown",e=>{if(e.key==="Enter")addPerson();});
+$("randomBtn").onclick=()=>{
+ const used=usedColors();if(!used.length){toast("先分區上色");return;}if(!db.people.length){toast("先新增人員");return;}
+ if(statsData().unassigned.length&&!confirm("還有貨架面沒有分區，仍要分配？"))return;
+ if(db.people.length<used.length&&!confirm("只有 "+db.people.length+" 人，但有 "+used.length+" 區。同意部分人負責多區？"))return;
+ const [y,m]=curMonth().split("-").map(Number),prevKey=(m===1?y-1:y)+"-"+String(m===1?12:m-1).padStart(2,"0"),prev=db.assign[prevKey]||{};
+ let best=null,bestSame=Infinity;
+ for(let t=0;t<160;t++){const people=shuffle(db.people),assign={};used.forEach((c,i)=>assign[c]=people[i%people.length]);const same=used.filter(c=>prev[c]&&prev[c]===assign[c]).length;if(same<bestSame){best=assign;bestSame=same;}if(same===0)break;}
+ snapshot();db.assign[curMonth()]=best;delete db.assignmentStale[curMonth()];save();render();toast(bestSame===0?"已隨機分配，沒有與上月相同顏色的人員":"已隨機分配；有 "+bestSame+" 區與上月相同");
+};
+$("ratioBtn").onclick=()=>{
+ if(!db.pieces.length){toast("先拼好貨架");return;}if(!allValid(db.pieces)){toast("請先修正重疊或超出畫布的貨架");return;}
+ const order=routeOrder(),max=Math.min(8,order.length);if(max<2){toast("至少需要兩個貨架面才可分區");return;}
+ const answer=prompt("依巡檢順序分成幾區？（2–"+max+"）",String(Math.min(max,Math.max(2,db.people.length||4))));if(answer===null)return;
+ const zones=Number(answer);if(!Number.isInteger(zones)||zones<2||zones>max){toast("請輸入 2 到 "+max+" 的整數");return;}
+ if(usedColors().length&&!confirm("重新分區會覆蓋本月的顏色，其他月份不變。確定？"))return;
+ const groups=partition(order,zones);snapshot();const fills=monthFills();for(const f of order)delete fills[f.id];
+ groups.forEach((group,i)=>group.forEach(f=>fills[f.id]=PALETTE[i]));db.route.pendingRezone=false;colorChanged();mode="paint";insertMode=false;showRoute=true;save();render();
+ toast("已分成 "+zones+" 區："+groups.map(g=>g.reduce((s,f)=>s+f.chi,0)).join("、")+" 尺");
+};
+document.querySelectorAll("#kindSeg [data-kind]").forEach(b=>b.onclick=()=>{kind=b.dataset.kind;render();});
+$("modeBuild").onclick=()=>{mode="build";render();};$("modePaint").onclick=()=>{mode="paint";insertMode=false;render();};
+$("insertBtn").onclick=()=>{if(insertMode){insertMode=false;render();return;}const p=selected();if(!p)return;kind=p.kind;insertMode=true;render();$("piecePalette").scrollIntoView({block:"nearest",behavior:"smooth"});};
+$("rotateBtn").onclick=()=>{const p=selected();if(!p)return;const q={...p,vertical:!p.vertical};q.x=Math.min(q.x,COLS-pieceW(q));q.y=Math.min(q.y,ROWS-pieceH(q));if(!valid(q,db.pieces,[p.id])){toast("旋轉後會碰到其他貨架");return;}snapshot();Object.assign(p,q);layoutChanged();save();render();};
+function renderNamePresets(){
+ const box=$("presetList"),filter=$("presetSearch").value.trim().toLocaleLowerCase(),input=$("shelfNameInput").value.trim();
+ box.replaceChildren();
+ $("presetManage").textContent=presetManaging?"完成":"管理";
+ $("presetHint").textContent=presetManaging?"移除只影響常用清單，不會更改已設定的貨架名稱。":"點一下名稱即可套用到選中的貨架。";
+ const matches=db.namePresets.filter(n=>n.toLocaleLowerCase().includes(filter));
+ if(!matches.length){const empty=document.createElement("div");empty.className="presetEmpty";empty.textContent=db.namePresets.length?"找不到符合的名稱":"輸入名稱並套用後，就會自動加入常用清單。";box.append(empty);return;}
+ for(const name of matches){
+  const chip=document.createElement("div");chip.className="presetChip";
+  const btn=document.createElement("button");btn.type="button";btn.className="btn presetName"+(name===input?" current":"");btn.textContent=name;btn.title=name;
+  btn.onclick=()=>{if(!presetManaging)applyShelfName(name);else{$("shelfNameInput").value=name;renderNamePresets();}};
+  chip.append(btn);
+  if(presetManaging){
+   const rm=document.createElement("button");rm.type="button";rm.className="presetRemove";rm.textContent="×";rm.setAttribute("aria-label","移除常用名稱 "+name);
+   rm.onclick=()=>removeNamePreset(name);chip.append(rm);
+  }
+  box.append(chip);
+ }
+}
+function removeNamePreset(name){
+ if(!db.namePresets.includes(name))return;
+ snapshot();db.namePresets=db.namePresets.filter(n=>n!==name);save();renderNamePresets();render();
+}
+function openNamePicker(){
+ const p=selected();if(!p)return;
+ const prop=p.kind==="double"&&selectedFace===1?"backName":"name";
+ nameTarget={id:p.id,prop};presetManaging=false;
+ $("namePickerTitle").textContent=p.kind==="double"?(prop==="backName"?"陰面名稱":"陽面名稱"):"貨架名稱";
+ $("shelfNameInput").value=p[prop]||"";$("presetSearch").value="";
+ renderNamePresets();
+ const dialog=$("namePicker");
+ if(!dialog.open){if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
+}
+function closeNamePicker(){
+ const dialog=$("namePicker");nameTarget=null;
+ if(typeof dialog.close==="function"){if(dialog.open)dialog.close();}else dialog.removeAttribute("open");
+}
+function applyShelfName(value){
+ const target=nameTarget,p=target&&db.pieces.find(x=>x.id===target.id);
+ if(!p){closeNamePicker();return;}
+ const name=String(value??"").trim(),old=String(p[target.prop]||"");
+ const isNew=!!name&&!db.namePresets.includes(name);
+ if(old!==name||isNew){
+  snapshot();p[target.prop]=name;
+  if(isNew)db.namePresets.push(name);
+  save();
+ }
+ closeNamePicker();render();
+}
+$("nameBtn").onclick=openNamePicker;
+$("nameForm").addEventListener("submit",e=>{e.preventDefault();applyShelfName($("shelfNameInput").value);});
+$("nameClear").onclick=()=>applyShelfName("");
+$("nameClose").onclick=closeNamePicker;
+$("namePicker").addEventListener("cancel",()=>{nameTarget=null;});
+$("presetSearch").addEventListener("input",renderNamePresets);
+$("shelfNameInput").addEventListener("input",renderNamePresets);
+$("presetManage").onclick=()=>{presetManaging=!presetManaging;renderNamePresets();};
+$("faceBtn").onclick=()=>{const p=selected();if(!p||p.kind!=="single")return;snapshot();p.side=p.side===-1?1:p.side===1?0:-1;db.route.pendingRezone=usedColors().length>0;save();render();};
+$("capRoleBtn").onclick=()=>{
+ const p=selected();if(!p||p.kind==="double")return;snapshot();
+ if(p.kind==="end"){p.kind="single";p.noAutoCap=true;}else if(p.noAutoCap){delete p.noAutoCap;}else{p.kind="end";delete p.noAutoCap;}
+ layoutChanged();save();render();
+};
+$("mergeBtn").onclick=mergeSelected;$("splitBtn").onclick=splitSelected;
+$("dupBtn").onclick=()=>{const p=selected();if(!p)return;const q=firstSpot({...p,id:newId()},{x:p.x+pieceW(p),y:p.y});if(!q){toast("畫布沒有足夠空間");return;}snapshot();db.pieces.push(q);selectedId=q.id;selectedFace=0;layoutChanged();save();render();};
+$("delBtn").onclick=()=>{const p=selected();if(!p)return;if(!confirm("刪除本月這座"+(p.kind==="double"?"雙面":"")+"貨架？其他月份不變。"))return;snapshot();db.pieces=db.pieces.filter(q=>q.id!==p.id);const f=monthFills();delete f[p.id];delete f[faceId(p,1)];db.route.manualOrder=db.route.manualOrder.filter(id=>id!==p.id&&id!==faceId(p,1));selectedId=null;insertMode=false;layoutChanged();save();render();toast("已刪除，可按復原");};
+function routeFaceDescription(f){
+ const n=(f.i===1?f.piece.backName:f.piece.name)||"";
+ return (n|| (f.terminal?"端架":"未命名"))+(f.piece.kind==="double"?(f.i===1?"・陰面":"・陽面"):"");
+}
+function renderRouteEditor(){
+ const box=$("routeList"),byId=new Map(autoRoutePlan().order.map(f=>[f.id,f]));box.replaceChildren();
+ for(let i=0;i<(routeDraft||[]).length;i++){
+  const f=byId.get(routeDraft[i]);if(!f)continue;
+  const row=document.createElement("div");row.className="routeEntry";
+  const index=document.createElement("strong");index.textContent=i+1;
+  const label=document.createElement("div");label.className="routeLabel";label.textContent=routeFaceDescription(f);
+  const detail=document.createElement("small");detail.textContent=f.chi+"尺 · "+(f.axis==="h"?"橫":"直")+" · 欄"+(f.piece.x+1)+" 列"+(f.piece.y+1);label.append(detail);
+  const group=document.createElement("div");group.className="routeMove";
+  const up=document.createElement("button");up.className="btn";up.textContent="↑";up.disabled=i===0;up.setAttribute("aria-label","上移 "+(i+1));up.onclick=()=>moveRouteDraft(i,i-1);
+  const dn=document.createElement("button");dn.className="btn";dn.textContent="↓";dn.disabled=i===routeDraft.length-1;dn.setAttribute("aria-label","下移 "+(i+1));dn.onclick=()=>moveRouteDraft(i,i+1);
+  const pos=document.createElement("input");pos.type="number";pos.min=1;pos.max=routeDraft.length;pos.value=i+1;pos.inputMode="numeric";pos.setAttribute("aria-label","移至第幾號");
+  const move=document.createElement("button");move.className="btn";move.textContent="移至";move.onclick=()=>{const value=Number(pos.value);if(!Number.isInteger(value)||value<1||value>routeDraft.length){toast("請輸入有效編號");return;}moveRouteDraft(i,value-1);};
+  group.append(up,dn,pos,move);row.append(index,label,group);box.append(row);
+ }
+}
+function moveRouteDraft(from,to){
+ if(!routeDraft||from===to||from<0||to<0||from>=routeDraft.length||to>=routeDraft.length)return;
+ const [id]=routeDraft.splice(from,1);routeDraft.splice(to,0,id);renderRouteEditor();
+}
+function openRouteEditor(){
+ if(!rawFaces().length){toast("先拼好貨架");return;}
+ routeDraft=routeOrder().map(f=>f.id);renderRouteEditor();
+ const dialog=$("routeEditor");if(!dialog.open)dialog.showModal();
+}
+function closeRouteEditor(){
+ const dialog=$("routeEditor");routeDraft=null;if(dialog.open)dialog.close();
+}
+function pickRouteFace(id){
+ if(!routePick)return;
+ const found=routePick.picked.indexOf(id);
+ if(found!==-1)routePick.picked.splice(found,1);else routePick.picked.push(id);
+ render();
+}
+function startRoutePick(){
+ const original=(routeDraft||routeOrder().map(f=>f.id)).slice();closeRouteEditor();
+ routePick={picked:[],original,total:original.length};insertMode=false;selectedId=null;showRoute=true;fitView=true;fitAuto=true;render();
+}
+function finishRoutePick(){
+ if(!routePick)return;
+ if(!routePick.picked.length){toast("請先點選貨架");return;}
+ if(routePick.picked.length<routePick.total&&!confirm("剩餘未選貨架將保留原本的相對順序並接在後方，確定？"))return;
+ const order=[...routePick.picked,...routePick.original.filter(id=>!routePick.picked.includes(id))];
+ routePick=null;setManualOrder(order);
+}
+$("routeEditBtn").onclick=openRouteEditor;$("routeEditorClose").onclick=closeRouteEditor;
+$("routeEditor").addEventListener("cancel",()=>{routeDraft=null;});
+$("routeEditorSave").onclick=()=>{if(!routeDraft)return;const draft=routeDraft.slice(),before=routeOrder().map(f=>f.id);closeRouteEditor();if(draft.join("\0")!==before.join("\0"))setManualOrder(draft);else render();};
+$("routeAuto").onclick=()=>{if(!confirm("改回自動推算巡檢順序？"))return;closeRouteEditor();snapshot();db.route.manualOrder=[];db.route.pendingRezone=usedColors().length>0;save();render();};
+$("routePickStart").onclick=startRoutePick;$("routePickUndo").onclick=()=>{if(routePick){routePick.picked.pop();render();}};
+$("routePickCancel").onclick=()=>{routePick=null;render();};$("routePickDone").onclick=finishRoutePick;
+$("zoomOutBtn").onclick=()=>{fitAuto=false;CELL=Math.max(3,CELL-4);render();};
+$("zoomInBtn").onclick=()=>{fitAuto=false;CELL=Math.min(48,CELL+4);render();};
+$("fitBtn").onclick=()=>{fitView=true;fitAuto=true;render();const wrap=document.querySelector(".canvasWrap");wrap.scrollLeft=0;wrap.scrollTop=0;};
+$("fullCanvasBtn").onclick=()=>{fitView=false;fitAuto=false;CELL=20;render();};
+$("routeBtn").onclick=()=>{showRoute=!showRoute;render();};
+function changeAutoRoute(key,value){
+ snapshot();db.route[key]=value;if(db.route.manualOrder.length){if(confirm("目前使用手動順序，是否恢復自動推算？"))db.route.manualOrder=[];}
+ db.route.pendingRezone=usedColors().length>0;save();render();
+}
+$("startCorner").onchange=()=>changeAutoRoute("corner",$("startCorner").value);
+$("axis").onchange=()=>changeAutoRoute("axis",$("axis").value);
+$("undoBtn").onclick=()=>{if(!history.length||routePick)return;db=normalized(JSON.parse(history.pop()));$("month").value=curMonth();selectedId=null;insertMode=false;save();render();toast("已復原");};
+function preparePrint(){
+ if(printState)return;
+ printState={cell:CELL,fitView,fitAuto,showRoute,routePick};
+ routePick=null;fitView=true;fitAuto=false;
+ const b=rackBounds();CELL=Math.max(3,Math.min(40,(748-36)/b.w,(575-32)/b.h));
+ render();
+ $("reportTitle").textContent="MQC 貨架分區 · "+curMonth();
+ const map=$("printMap");map.replaceChildren();const stage=document.querySelector(".canvasStage").cloneNode(true);
+ const cloned=stage.querySelector(".canvas");if(cloned)cloned.removeAttribute("id");
+ map.append(stage);
+ const {all,total,zones,unassigned}=statsData(),assign=db.assign[curMonth()]||{};
+ const detail=$("printDetails");detail.replaceChildren();
+ const h=document.createElement("h2");h.textContent="分區統計與人員分配";detail.append(h);
+ const sum=document.createElement("div");sum.className="reportSummary";
+ const gap=zones.length?Math.max(...zones.map(z=>z.chi))-Math.min(...zones.map(z=>z.chi)):0;
+ sum.textContent=db.pieces.length+" 座／"+all.length+" 面 · "+total+" 尺";
+ const second=document.createElement("div");second.textContent=zones.length?zones.length+" 區 · 平均 "+(zones.reduce((t,z)=>t+z.chi,0)/zones.length).toFixed(1)+" 尺 · 差距 "+gap+" 尺":"尚未分區";sum.append(second);detail.append(sum);
+ for(const {color,count,chi} of zones){
+  const row=document.createElement("div");row.className="reportZone";
+  const sw=document.createElement("span");sw.className="reportSwatch";sw.style.background=color;
+  const text=document.createElement("div"),name=assign[color],removed=name&&!db.people.includes(name);
+  text.textContent=COLOR_NAMES[PALETTE.indexOf(color)]+" · "+(name||"未分配")+(removed?"（已移除）":"");
+  const stat=document.createElement("small");stat.textContent=chi+" 尺／"+count+" 面";text.append(stat);
+  row.append(sw,text);detail.append(row);
+ }
+ const note=document.createElement("div");note.className="reportNote";
+ note.textContent="未分區："+unassigned.length+" 面／"+unassigned.reduce((t,f)=>t+f.chi,0)+" 尺";detail.append(note);
+ if(db.assignmentStale[curMonth()]||zones.some(z=>assign[z.color]&&!db.people.includes(assign[z.color]))){const warning=document.createElement("div");warning.className="reportNote assignWarning";warning.textContent="分配待更新";detail.append(warning);}
+}
+function restoreAfterPrint(){
+ if(!printState)return;
+ const old=printState;printState=null;CELL=old.cell;fitView=old.fitView;fitAuto=old.fitAuto;showRoute=old.showRoute;routePick=old.routePick;
+ $("printMap").replaceChildren();$("printDetails").replaceChildren();render();
+}
+$("printBtn").onclick=()=>{if(routePick){toast("先完成巡檢順序調整");return;}preparePrint();window.print();};
+window.addEventListener("beforeprint",preparePrint);window.addEventListener("afterprint",restoreAfterPrint);
+$("backupBtn").onclick=()=>{const a=document.createElement("a"),blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});a.href=URL.createObjectURL(blob);a.download="MQC拼貨架_備份_"+curMonth()+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);};
+$("restoreBtn").onclick=()=>$("backupFile").click();
+$("backupFile").onchange=async()=>{const file=$("backupFile").files[0];$("backupFile").value="";if(!file)return;try{const data=normalized(JSON.parse(await file.text()));delete data.loadError;if(!confirm("還原備份會取代目前所有貨架與月份資料，確定？"))return;snapshot();db=data;$("month").value=curMonth();selectedId=null;insertMode=false;routePick=null;routeDraft=null;if(save()){render();toast("備份已還原");}else render();}catch(e){toast("無法讀取備份："+e.message);}};
+activateMonth(db,dateMonth());$("month").value=curMonth();
+$("month").onchange=()=>{
+ if(!monthKey($("month").value)){$("month").value=curMonth();return;}
+ if($("month").value===curMonth())return;
+ activateMonth(db,$("month").value);selectedId=null;selectedFace=0;insertMode=false;routeDraft=null;routePick=null;history=[];save();render();
+};
+render();if(db.loadError)toast("舊資料讀取異常，未覆寫；請匯入有效備份");else save();
+</script>
+</body>
+</html>
